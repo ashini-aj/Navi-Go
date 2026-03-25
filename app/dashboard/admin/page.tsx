@@ -37,6 +37,7 @@ export default function AdminDashboard() {
   const [busSeats, setBusSeats] = useState("50");
   const [busLicense, setBusLicense] = useState("");
   const [savingBus, setSavingBus] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!authLoading && (!user || role !== "admin")) {
@@ -77,18 +78,23 @@ export default function AdminDashboard() {
   const handleSaveRoute = async (event: FormEvent) => {
     event.preventDefault();
     setSavingRoute(true);
+    setFormError(null);
     try {
       const res = await fetch("/api/routes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ start_city: startCity, end_city: endCity, fare: Number(fare) }),
+        body: JSON.stringify({ startCity, endCity, fare: Number(fare) }),
       });
       if (res.ok) {
         setStartCity(""); setEndCity(""); setFare("");
         await loadAll();
+      } else {
+        const data = await res.json().catch(() => ({}));
+        setFormError(data.error ?? "Could not save route.");
       }
     } catch (err) {
       console.error(err);
+      setFormError("Could not save route.");
     } finally {
       setSavingRoute(false);
     }
@@ -107,24 +113,29 @@ export default function AdminDashboard() {
   const handleSaveBus = async (event: FormEvent) => {
     event.preventDefault();
     setSavingBus(true);
+    setFormError(null);
     try {
       const res = await fetch("/api/buses", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          route_id: busRouteId || null,
-          driver_id: busDriverId || null,
-          owner_id: busOwnerId || null,
+          routeId: busRouteId || null,
+          driverId: busDriverId || null,
+          ownerId: busOwnerId || null,
           seats: Number(busSeats),
-          license_info: busLicense || null,
+          licenseInfo: busLicense || null,
         }),
       });
       if (res.ok) {
         setBusRouteId(""); setBusDriverId(""); setBusOwnerId(""); setBusSeats("50"); setBusLicense("");
         await loadAll();
+      } else {
+        const data = await res.json().catch(() => ({}));
+        setFormError(data.error ?? "Could not save bus.");
       }
     } catch (err) {
       console.error(err);
+      setFormError("Could not save bus.");
     } finally {
       setSavingBus(false);
     }
@@ -168,6 +179,12 @@ export default function AdminDashboard() {
             <RefreshCw className={`h-4 w-4 ${fetching ? "animate-spin" : ""}`} /> Refresh
           </button>
         </div>
+
+        {formError && (
+          <div className="mb-6 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+            {formError}
+          </div>
+        )}
 
         {/* Stats */}
         <div className="mb-8 grid grid-cols-2 gap-4 sm:grid-cols-4">

@@ -70,7 +70,12 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const { routeId, driverId, ownerId, seats, licenseInfo } = await req.json();
+    const body = await req.json();
+    const routeId = body.routeId ?? body.route_id;
+    const driverId = body.driverId ?? body.driver_id;
+    const ownerId = body.ownerId ?? body.owner_id;
+    const seats = body.seats;
+    const licenseInfo = body.licenseInfo ?? body.license_info;
 
     if (!driverId || !ownerId) {
       return NextResponse.json({ error: "driverId and ownerId are required" }, { status: 400 });

@@ -24,7 +24,11 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const { startCity, endCity, fare, stops } = await req.json();
+    const body = await req.json();
+    const startCity = body.startCity ?? body.start_city;
+    const endCity = body.endCity ?? body.end_city;
+    const fare = body.fare;
+    const stops = body.stops;
 
     if (!startCity || !endCity || fare === undefined) {
       return NextResponse.json({ error: "startCity, endCity, and fare are required" }, { status: 400 });

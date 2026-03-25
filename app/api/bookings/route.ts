@@ -63,6 +63,25 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "busId, seats, and travelDate are required" }, { status: 400 });
     }
 
+    const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+    if (!datePattern.test(travelDate)) {
+      return NextResponse.json({ error: "travelDate must be in YYYY-MM-DD format" }, { status: 400 });
+    }
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const maxDate = new Date(today);
+    maxDate.setDate(maxDate.getDate() + 14);
+    const selectedDate = new Date(`${travelDate}T00:00:00`);
+
+    if (Number.isNaN(selectedDate.getTime())) {
+      return NextResponse.json({ error: "Invalid travelDate" }, { status: 400 });
+    }
+
+    if (selectedDate < today || selectedDate > maxDate) {
+      return NextResponse.json({ error: "Travel date must be within the next 14 days" }, { status: 400 });
+    }
+
     // Check for already-booked seats
     const existingBookings = await sql`
       SELECT seats FROM bookings
