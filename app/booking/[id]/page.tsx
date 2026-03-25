@@ -42,6 +42,34 @@ export default function BookingPage() {
   const [cvc, setCvc] = useState("");
   const [touched, setTouched] = useState<{ name?: boolean; number?: boolean; expiry?: boolean; cvc?: boolean }>({});
   const receiptRef = useRef<HTMLDivElement | null>(null);
+  const todayLocal = useMemo(() => {
+    const now = new Date();
+    const offsetMs = now.getTimezoneOffset() * 60_000;
+    return new Date(now.getTime() - offsetMs).toISOString().split("T")[0];
+  }, []);
+  const maxTravelDate = useMemo(() => {
+    const now = new Date();
+    const offsetMs = now.getTimezoneOffset() * 60_000;
+    const today = new Date(now.getTime() - offsetMs);
+    today.setDate(today.getDate() + 14);
+    return today.toISOString().split("T")[0];
+  }, []);
+
+  const handleTravelDateChange = (value: string) => {
+    if (!value) {
+      setTravelDate("");
+      return;
+    }
+    if (value < todayLocal) {
+      setTravelDate(todayLocal);
+      return;
+    }
+    if (value > maxTravelDate) {
+      setTravelDate(maxTravelDate);
+      return;
+    }
+    setTravelDate(value);
+  };
 
   const formatCardNumber = (value: string) =>
     value.replace(/\D/g, "").slice(0, 16).replace(/(.{4})/g, "$1 ").trim();
@@ -128,6 +156,7 @@ export default function BookingPage() {
   const totalFare = useMemo(() => (route ? Number(route.fare) * selectedSeats.length : 0), [route, selectedSeats.length]);
 
   const toggleSeat = (seat: number) => {
+    if (!travelDate) return;
     if (bookedSeats.includes(seat)) return;
     setSelectedSeats((prev) =>
       prev.includes(seat) ? prev.filter((n) => n !== seat) : [...prev, seat].sort((a, b) => a - b)
@@ -141,6 +170,10 @@ export default function BookingPage() {
     }
     if (!route || !bus) return;
     if (!travelDate) { setError("Please select a travel date"); return; }
+    if (travelDate < todayLocal || travelDate > maxTravelDate) {
+      setError("Travel date must be within the next 14 days.");
+      return;
+    }
     if (selectedSeats.length === 0) { setError("Select at least one seat to continue"); return; }
     const validExpiry = /^(0[1-9]|1[0-2])\/(\d{2})$/.test(expiry) && isExpiryValid;
     if (!isNameValid || !isCardValid || !validExpiry || !isCvcValid) {
@@ -241,13 +274,17 @@ export default function BookingPage() {
                   <Calendar className="h-4 w-4" />
                   Pick travel date first to see live availability:
                 </label>
-                <input
-                  type="date"
-                  value={travelDate}
-                  min={new Date().toISOString().split("T")[0]}
-                  onChange={(event) => setTravelDate(event.target.value)}
-                  className="mt-2 rounded-lg border border-white/10 bg-slate-950/80 px-3 py-2 text-white focus:border-yellow-400 focus:outline-none"
-                />
+                <div className="mt-2">
+                  <input
+                    type="date"
+                    value={travelDate}
+                    min={todayLocal}
+                    max={maxTravelDate}
+                    onChange={(event) => handleTravelDateChange(event.target.value)}
+                    className="w-52 rounded-lg border border-white/10 bg-slate-950/80 px-3 py-2 text-white [color-scheme:dark] focus:border-yellow-400 focus:outline-none"
+                  />
+                </div>
+                <p className="mt-2 text-xs text-slate-400">You can book from today up to 14 days ahead.</p>
               </div>
 
               {/* Seat map: 2+3 layout */}
@@ -264,14 +301,15 @@ export default function BookingPage() {
                             <button
                               key={seat}
                               onClick={() => toggleSeat(seat)}
-                              disabled={isBooked}
-                              className={`flex h-12 w-12 items-center justify-center rounded-lg border text-sm font-medium transition ${
-                                isBooked
+                              disabled={isBooked || !travelDate}
+                              className={`flex h-12 w-12 items-center justify-center rounded-lg border text-sm font-medium transition ${!travelDate
+                                ? "cursor-not-allowed border-white/10 bg-slate-900/40 text-slate-500"
+                                : isBooked
                                   ? "cursor-not-allowed border-red-500/60 bg-red-500/30 text-red-300"
                                   : isSelected
-                                  ? "border-yellow-400 bg-yellow-400/80 text-slate-900"
-                                  : "border-white/10 bg-slate-900/70 text-white hover:border-yellow-400"
-                              }`}
+                                    ? "border-yellow-400 bg-yellow-400/80 text-slate-900"
+                                    : "border-white/10 bg-slate-900/70 text-white hover:border-yellow-400"
+                                }`}
                             >
                               {seat}
                             </button>
@@ -287,14 +325,15 @@ export default function BookingPage() {
                             <button
                               key={seat}
                               onClick={() => toggleSeat(seat)}
-                              disabled={isBooked}
-                              className={`flex h-12 w-12 items-center justify-center rounded-lg border text-sm font-medium transition ${
-                                isBooked
+                              disabled={isBooked || !travelDate}
+                              className={`flex h-12 w-12 items-center justify-center rounded-lg border text-sm font-medium transition ${!travelDate
+                                ? "cursor-not-allowed border-white/10 bg-slate-900/40 text-slate-500"
+                                : isBooked
                                   ? "cursor-not-allowed border-red-500/60 bg-red-500/30 text-red-300"
                                   : isSelected
-                                  ? "border-yellow-400 bg-yellow-400/80 text-slate-900"
-                                  : "border-white/10 bg-slate-900/70 text-white hover:border-yellow-400"
-                              }`}
+                                    ? "border-yellow-400 bg-yellow-400/80 text-slate-900"
+                                    : "border-white/10 bg-slate-900/70 text-white hover:border-yellow-400"
+                                }`}
                             >
                               {seat}
                             </button>
